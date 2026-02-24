@@ -1,14 +1,16 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
 
-// 👇 BADA BADLAV 1: Yahan addToCart ko as a prop receive kiya hai
 const Home = ({ addToCart }) => {
   const [products, setProducts] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
 
+  // Backend URL ko dynamic banaya (Vercel deployment ke liye)
+  const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+
   const fetchProducts = async () => {
     try {
-      const response = await axios.get("http://127.0.0.1:8000/api/products");
+      const response = await axios.get(`${API_BASE_URL}/api/products`);
       setProducts(response.data);
     } catch (error) {
       console.error("Products lane mein error:", error);
@@ -23,14 +25,13 @@ const Home = ({ addToCart }) => {
     item.name.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
-  // 👇 BADA BADLAV 2: Ab alert ki jagah asli function call hoga
   const handleAddToCart = (item) => {
     addToCart(item);
   };
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans">
-      {/* --- 1. HERO SECTION (Light & Minimalist) --- */}
+      {/* --- 1. HERO SECTION --- */}
       <div className="bg-stone-100 py-20 px-8 text-center border-b border-slate-200">
         <h1 className="text-4xl md:text-6xl font-extrabold mb-4 text-slate-800 tracking-tight">
           BitesByAman
@@ -98,7 +99,7 @@ const Home = ({ addToCart }) => {
                 <div className="h-52 w-full bg-slate-100 overflow-hidden relative">
                   {item.image ? (
                     <img
-                      src={`http://127.0.0.1:8000/storage/${item.image}`}
+                      src={`${API_BASE_URL}/storage/${item.image}`}
                       alt={item.name}
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-in-out"
                     />
@@ -121,7 +122,7 @@ const Home = ({ addToCart }) => {
                   <div className="mt-auto">
                     <button
                       onClick={() => handleAddToCart(item)}
-                      className="w-full bg-slate-900 hover:bg-blue-600 text-white font-semibold py-3 rounded-xl transition-colors duration-300 cursor-pointer shadow-sm"
+                      className="w-full bg-slate-900 hover:bg-blue-600 text-white font-semibold py-3 rounded-xl transition-colors duration-300 cursor-pointer shadow-sm active:scale-95"
                     >
                       Add to Cart
                     </button>

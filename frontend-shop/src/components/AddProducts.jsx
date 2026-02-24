@@ -2,28 +2,22 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 
 const AddProducts = () => {
-  // ==========================================
-  // STATES
-  // ==========================================
   const [products, setProducts] = useState([]);
-
-  // Naya add karne ke liye states
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [image, setImage] = useState(null);
 
-  // 👇 Edit karne ke liye states 👇
   const [editingId, setEditingId] = useState(null);
   const [editName, setEditName] = useState("");
   const [editPrice, setEditPrice] = useState("");
-  const [editImage, setEditImage] = useState(null); // Edit wali image ki state
+  const [editImage, setEditImage] = useState(null);
 
-  // ==========================================
-  // 1. GET (Read)
-  // ==========================================
+  // 👇 API URL ko dynamic banaya
+  const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+
   const fetchProducts = async () => {
     try {
-      const response = await axios.get("http://127.0.0.1:8000/api/products");
+      const response = await axios.get(`${API_BASE_URL}/api/products`);
       setProducts(response.data);
     } catch (error) {
       console.error("Data lane mein error:", error);
@@ -34,12 +28,8 @@ const AddProducts = () => {
     fetchProducts();
   }, []);
 
-  // ==========================================
-  // 2. POST (Create with Image)
-  // ==========================================
   const handleSave = async (e) => {
     e.preventDefault();
-
     if (!name || !price) {
       alert("Please enter name and price!");
       return;
@@ -48,87 +38,62 @@ const AddProducts = () => {
     const formData = new FormData();
     formData.append("name", name);
     formData.append("price", price);
-
-    if (image) {
-      formData.append("image", image);
-    }
+    if (image) formData.append("image", image);
 
     try {
       const response = await axios.post(
-        "http://127.0.0.1:8000/api/products",
+        `${API_BASE_URL}/api/products`,
         formData,
-        { headers: { "Content-Type": "multipart/form-data" } },
+        {
+          headers: { "Content-Type": "multipart/form-data" },
+        },
       );
-
       alert("Product Added Successfully! 🎉");
-
       setName("");
       setPrice("");
       setImage(null);
       document.getElementById("imageInput").value = "";
-
       setProducts([...products, response.data]);
     } catch (error) {
       console.error("Error saving data:", error);
     }
   };
 
-  // ==========================================
-  // 3. DELETE
-  // ==========================================
   const handleDelete = async (id) => {
-    const confirmDelete = window.confirm("Are you sure you want to delete?");
-    if (!confirmDelete) return;
-
+    if (!window.confirm("Are you sure?")) return;
     try {
-      await axios.delete(`http://127.0.0.1:8000/api/products/${id}`);
-      const updatedList = products.filter((item) => item.id !== id);
-      setProducts(updatedList);
+      await axios.delete(`${API_BASE_URL}/api/products/${id}`);
+      setProducts(products.filter((item) => item.id !== id));
     } catch (error) {
       console.error("Delete karne mein error:", error);
     }
   };
 
-  // ==========================================
-  // 4. UPDATE (Edit with Image Logic)
-  // ==========================================
   const startEditing = (item) => {
     setEditingId(item.id);
     setEditName(item.name);
     setEditPrice(item.price);
-    setEditImage(null); // Purani state clear kar do
+    setEditImage(null);
   };
 
   const handleUpdate = async (id) => {
-    const confirmUpdate = window.confirm("Are you sure you want to update?");
-    if (!confirmUpdate) return;
-
-    // 1. FormData Banao
     const formData = new FormData();
     formData.append("name", editName);
     formData.append("price", editPrice);
-
-    // 2. Laravel ko trick karne ke liye _method PUT bhejo
-    formData.append("_method", "PUT");
-
-    // 3. Agar nayi image select ki hai, toh wo bhi daal do
-    if (editImage) {
-      formData.append("image", editImage);
-    }
+    formData.append("_method", "PUT"); // Laravel Trick
+    if (editImage) formData.append("image", editImage);
 
     try {
-      // 4. PUT ki jagah POST use karenge (Kyunki FormData PUT support nahi karta Laravel mein seedhe)
       const response = await axios.post(
-        `http://127.0.0.1:8000/api/products/${id}`,
+        `${API_BASE_URL}/api/products/${id}`,
         formData,
-        { headers: { "Content-Type": "multipart/form-data" } },
+        {
+          headers: { "Content-Type": "multipart/form-data" },
+        },
       );
-
-      const updatedList = products.map((item) =>
-        item.id === id ? response.data : item,
+      setProducts(
+        products.map((item) => (item.id === id ? response.data : item)),
       );
-
-      setProducts(updatedList);
       setEditingId(null);
       setEditImage(null);
       alert("Product Updated Successfully! ✅");
@@ -138,21 +103,16 @@ const AddProducts = () => {
   };
 
   const handleKeyDown = (e, id) => {
-    if (e.key === "Enter") {
-      handleUpdate(id);
-    }
+    if (e.key === "Enter") handleUpdate(id);
   };
 
-  // ==========================================
-  // USER INTERFACE (UI)
-  // ==========================================
   return (
-    <div className="min-h-screen bg-slate-100 p-8">
+    <div className="min-h-screen bg-slate-100 p-8 font-sans">
       <div className="max-w-2xl mx-auto">
         {/* --- FORM SECTION --- */}
-        <div className="bg-white p-6 rounded-xl shadow-md mb-8">
-          <h2 className="text-xl font-bold mb-4 text-slate-800">
-            Add New Product
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 mb-8">
+          <h2 className="text-xl font-bold mb-5 text-slate-800 flex items-center gap-2">
+            <span>📦</span> Add New Product
           </h2>
           <div className="flex flex-col gap-4">
             <div className="flex gap-4">
@@ -161,14 +121,14 @@ const AddProducts = () => {
                 placeholder="Product Name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="border border-slate-300 p-2 rounded w-full"
+                className="border border-slate-200 p-3 rounded-xl w-full focus:ring-2 focus:ring-blue-500 outline-none transition-all"
               />
               <input
                 type="number"
                 placeholder="Price"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                className="border border-slate-300 p-2 rounded w-full"
+                className="border border-slate-200 p-3 rounded-xl w-full focus:ring-2 focus:ring-blue-500 outline-none transition-all"
               />
             </div>
             <div className="flex gap-4 items-center">
@@ -177,11 +137,11 @@ const AddProducts = () => {
                 type="file"
                 accept="image/*"
                 onChange={(e) => setImage(e.target.files[0])}
-                className="border border-slate-300 p-1.5 rounded w-full bg-slate-50 text-sm cursor-pointer"
+                className="border border-dashed border-slate-300 p-2 rounded-xl w-full bg-slate-50 text-sm cursor-pointer file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
               />
               <button
                 onClick={handleSave}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-2 rounded font-semibold transition-all duration-300 ease-in-out cursor-pointer hover:scale-105 active:scale-95 shadow-md hover:shadow-lg"
+                className="bg-slate-900 hover:bg-blue-600 text-white px-10 py-3 rounded-xl font-bold transition-all shadow-md active:scale-95"
               >
                 Add
               </button>
@@ -190,32 +150,30 @@ const AddProducts = () => {
         </div>
 
         {/* --- LIST SECTION --- */}
-        <div className="bg-white p-6 rounded-xl shadow-md">
-          <h2 className="text-xl font-bold mb-4 text-slate-800">
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+          <h2 className="text-xl font-bold mb-5 text-slate-800">
             Product Inventory
           </h2>
-
           {products.length === 0 ? (
-            <p className="text-slate-500 text-center py-4">
-              No products found. Add some!
+            <p className="text-slate-400 text-center py-10">
+              No products found. Start adding!
             </p>
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-4">
               {products.map((item) => (
                 <div
                   key={item.id}
-                  className="flex justify-between items-center bg-slate-50 border border-slate-200 p-4 rounded-lg hover:shadow-sm transition-all"
+                  className="flex justify-between items-center bg-slate-50 border border-slate-100 p-4 rounded-2xl hover:bg-white hover:shadow-md transition-all group"
                 >
                   {editingId === item.id ? (
-                    // 🟢 EDIT MODE
-                    <div className="flex flex-col gap-2 w-full">
+                    <div className="flex flex-col gap-3 w-full">
                       <div className="flex gap-2 w-full">
                         <input
                           type="text"
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
                           onKeyDown={(e) => handleKeyDown(e, item.id)}
-                          className="border border-blue-400 p-1.5 rounded w-full outline-none focus:ring-2 focus:ring-blue-300"
+                          className="border border-blue-400 p-2 rounded-xl w-full outline-none"
                           autoFocus
                         />
                         <input
@@ -223,70 +181,60 @@ const AddProducts = () => {
                           value={editPrice}
                           onChange={(e) => setEditPrice(e.target.value)}
                           onKeyDown={(e) => handleKeyDown(e, item.id)}
-                          className="border border-blue-400 p-1.5 rounded w-32 outline-none focus:ring-2 focus:ring-blue-300"
+                          className="border border-blue-400 p-2 rounded-xl w-32 outline-none"
                         />
                       </div>
-                      <div className="flex gap-2 w-full items-center">
-                        {/* Edit Mode mein nayi photo daalne ka option */}
+                      <div className="flex gap-2">
                         <input
                           type="file"
                           accept="image/*"
                           onChange={(e) => setEditImage(e.target.files[0])}
-                          className="border border-blue-400 bg-white p-1 rounded w-full text-sm cursor-pointer"
+                          className="text-xs w-full"
                         />
                         <button
                           onClick={() => handleUpdate(item.id)}
-                          className="bg-green-500 hover:bg-green-600 text-white px-4 py-1.5 rounded text-sm font-medium transition-all shadow-md"
+                          className="bg-green-500 text-white px-4 py-2 rounded-lg font-bold"
                         >
                           Save
                         </button>
                         <button
-                          onClick={() => {
-                            setEditingId(null);
-                            setEditImage(null); // Cancel karne par image state khali
-                          }}
-                          className="bg-slate-400 hover:bg-slate-500 text-white px-4 py-1.5 rounded text-sm font-medium transition-all shadow-md"
+                          onClick={() => setEditingId(null)}
+                          className="bg-slate-300 text-slate-600 px-4 py-2 rounded-lg font-bold"
                         >
                           Cancel
                         </button>
                       </div>
                     </div>
                   ) : (
-                    // 🔵 NORMAL MODE
                     <>
                       <div className="flex items-center gap-4">
-                        {item.image ? (
-                          <img
-                            src={`http://127.0.0.1:8000/storage/${item.image}`}
-                            alt={item.name}
-                            className="w-16 h-16 object-cover rounded-md border border-slate-200 shadow-sm"
-                          />
-                        ) : (
-                          <div className="w-16 h-16 bg-slate-200 rounded-md flex items-center justify-center text-[10px] text-slate-500 font-medium border border-slate-300">
-                            No Image
-                          </div>
-                        )}
-
+                        <img
+                          src={`${API_BASE_URL}/storage/${item.image}`}
+                          alt={item.name}
+                          className="w-14 h-14 object-cover rounded-xl shadow-sm group-hover:scale-105 transition-transform"
+                          onError={(e) => {
+                            e.target.src = "https://via.placeholder.com/150";
+                          }}
+                        />
                         <div>
-                          <p className="font-bold text-slate-800 text-lg">
+                          <p className="font-bold text-slate-800">
                             {item.name}
                           </p>
-                          <p className="text-md text-green-600 font-bold">
+                          <p className="text-blue-600 font-bold">
                             ₹{item.price}
                           </p>
                         </div>
                       </div>
-
                       <div className="flex gap-2">
                         <button
                           onClick={() => startEditing(item)}
-                          className="bg-amber-500 hover:bg-amber-600 text-white px-4 py-1.5 rounded text-sm font-medium transition-all duration-300 ease-in-out cursor-pointer hover:scale-105 active:scale-95 shadow-md"
+                          className="text-amber-500 hover:bg-amber-50 p-2 rounded-lg transition-colors"
                         >
                           Edit
                         </button>
                         <button
                           onClick={() => handleDelete(item.id)}
-                          className="bg-red-500 hover:bg-red-600 text-white px-4 py-1.5 rounded text-sm font-medium transition-all duration-300 ease-in-out cursor-pointer hover:scale-105 active:scale-95 shadow-md"
+                          className="text-red-500 hover:bg-red-50 p-2 rounded-lg transition-colors"
                         >
                           Delete
                         </button>
